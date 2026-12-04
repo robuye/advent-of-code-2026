@@ -45,6 +45,41 @@ defmodule AOC.Day4 do
     |> Enum.sum()
   end
 
+  def part_2() do
+    input =
+      File.read!("data/day_4_1.txt")
+      |> String.split("\n", trim: true)
+      |> Enum.join()
+      |> String.graphemes()
+
+    1..length(input)
+    |> Enum.reduce_while(nil, fn len, _acc ->
+      initial_state =
+        Map.new(0..(len - 1), fn i ->
+          {i, "?"}
+        end)
+
+      input
+      |> Enum.with_index()
+      |> Enum.reduce_while(initial_state, fn {color, idx}, result ->
+        position = rem(idx, len)
+        current_val = Map.get(result, position)
+
+        cond do
+          current_val == "?" -> {:cont, Map.put(result, position, color)}
+          color == "?" or current_val == color -> {:cont, result}
+          true -> {:halt, :conflict}
+        end
+      end)
+      |> case do
+        :conflict -> {:cont, nil}
+        result -> {:halt, result}
+      end
+    end)
+    |> Map.keys()
+    |> length()
+  end
+
   defp permutations(_, 0), do: [[]]
 
   defp permutations(list, n) do
