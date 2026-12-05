@@ -18,6 +18,46 @@ defmodule AOC.Day5 do
     |> Enum.sum()
   end
 
+  def part_2() do
+    instructions =
+      File.read!("data/day_5_1.txt")
+      |> String.split()
+      |> Enum.map(fn op -> String.replace(op, ["[", "]"], "") end)
+      |> Enum.map(&parse_instruction/1)
+
+    initial_state = %{
+      visited: MapSet.new([0]),
+      candidates: MapSet.new([0])
+    }
+
+    [0]
+    |> Stream.cycle()
+    |> Enum.reduce_while(initial_state, fn _zero, state ->
+      new_results =
+        Enum.flat_map(instructions, fn op ->
+          Enum.map(state.candidates, &perform(&1, op))
+        end)
+        |> Enum.reject(&(&1 > 9999))
+        |> MapSet.new()
+
+      new_visited = MapSet.union(state.visited, state.candidates)
+      new_candidates = MapSet.difference(new_results, new_visited)
+
+      new_state = %{
+        visited: new_visited,
+        candidates: new_candidates
+      }
+
+      if Enum.any?(new_state.candidates) do
+        {:cont, new_state}
+      else
+        {:halt, new_state}
+      end
+    end)
+    |> Map.get(:visited)
+    |> Enum.sum()
+  end
+
   defp perform(0, {:append, int}), do: int
 
   defp perform(result, {:append, int}) do
