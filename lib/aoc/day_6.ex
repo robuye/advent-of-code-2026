@@ -24,42 +24,36 @@ defmodule AOC.Day6 do
         end)
       end)
 
-    [first | rest] =
+    corners =
       input
-      |> Enum.filter(fn {_light, conns} -> length(conns) == 2 end)
+      |> Enum.filter(fn {_, conns} -> length(conns) == 2 end)
       |> Enum.map(fn {light, _} -> light end)
 
-    first_distances =
-      traverse(%{
-        steps: 0,
-        visited: %{},
-        queue: [{first, 0}],
-        connections: input
-      })
-      |> Map.get(:visited)
+    distances =
+      corners
+      |> Enum.map(fn light ->
+        traverse(%{
+          steps: 0,
+          visited: %{},
+          queue: [{light, 0}],
+          connections: input
+        })
+        |> Map.get(:visited)
+      end)
 
     sweet_spot =
-      first_distances
-      |> Map.take([first | rest])
+      hd(distances)
+      |> Map.take(corners)
       |> Enum.map(&elem(&1, 1))
       |> Enum.max()
       |> div(2)
 
-    rest
-    |> Enum.reduce(MapSet.new(first_distances), fn corner, acc ->
-      next_distances =
-        traverse(%{
-          steps: 0,
-          visited: %{},
-          queue: [{corner, 0}],
-          connections: input
-        })
-        |> Map.get(:visited)
-        |> Enum.filter(fn {_item, d} -> d == sweet_spot end)
-        |> MapSet.new()
-
-      MapSet.intersection(acc, next_distances)
+    distances
+    |> Enum.map(fn items ->
+      Enum.filter(items, fn {_item, d} -> d == sweet_spot end)
+      |> MapSet.new()
     end)
+    |> Enum.reduce(fn next, acc -> MapSet.intersection(acc, next) end)
     |> MapSet.to_list()
     |> hd()
     |> elem(0)
